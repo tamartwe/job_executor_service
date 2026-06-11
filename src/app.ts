@@ -1,3 +1,5 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { type JobStore } from './dal/job.store.js';
 import { type JobRegistry, createJobRegistry } from './jobs/registry.js';
@@ -41,6 +43,8 @@ export function createApp(deps: AppDeps = {}) {
 
   const app = express();
   app.use(express.json());
+  const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+  app.use(express.static(publicDir));
 
   app.use('/jobs', createJobRouter(jobCtrl));
 

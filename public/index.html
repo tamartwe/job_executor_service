@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Executor</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    h1 span.dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .layout { display: grid; grid-template-columns: 1fr 320px; gap: 2rem; align-items: start; }
+
+    /* Card */
+    .card {
+      background: #1e2330;
+      border: 1px solid #2d3448;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid #2d3448;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-header h2 { font-size: 0.9rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+    .card-body { padding: 1.25rem; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th {
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      color: #64748b;
+      font-weight: 500;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #2d3448;
+    }
+    td {
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid #1a1f2e;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #252b3b; }
+
+    .mono { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.8rem; color: #94a3b8; }
+
+    /* Status badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+    .badge-pending  { background: #1e3a5f; color: #60a5fa; }
+    .badge-pending::before  { background: #60a5fa; }
+    .badge-running  { background: #1a3a2a; color: #34d399; animation: blink 1.2s infinite; }
+    .badge-running::before  { background: #34d399; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .badge-success  { background: #14532d; color: #86efac; }
+    .badge-success::before  { background: #86efac; }
+    .badge-failed   { background: #450a0a; color: #f87171; }
+    .badge-failed::before   { background: #f87171; }
+
+    /* Buttons */
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.35rem 0.8rem;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:hover { opacity: 0.85; }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-retry { background: #7c3aed; color: #fff; }
+    .btn-primary {
+      width: 100%;
+      padding: 0.65rem;
+      background: #3b82f6;
+      color: #fff;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+    }
+
+    /* Form */
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; font-size: 0.78rem; font-weight: 500; color: #94a3b8; margin-bottom: 0.35rem; }
+    input[type=number], select {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2d3448;
+      border-radius: 6px;
+      color: #e2e8f0;
+      padding: 0.5rem 0.65rem;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type=number]:focus, select:focus { border-color: #3b82f6; }
+
+    .slider-row { display: flex; align-items: center; gap: 0.75rem; }
+    input[type=range] { flex: 1; accent-color: #3b82f6; }
+    .slider-val { font-size: 0.85rem; font-weight: 600; color: #60a5fa; width: 2.5rem; text-align: right; }
+
+    /* Pagination */
+    .pagination {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      border-top: 1px solid #2d3448;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+    .pagination button {
+      background: #2d3448; color: #e2e8f0;
+      padding: 0.25rem 0.6rem; font-size: 0.78rem;
+    }
+    .pagination .page-info { flex: 1; text-align: center; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      padding: 0.7rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 100;
+    }
+    #toast.show { opacity: 1; }
+    #toast.success { background: #14532d; color: #86efac; border: 1px solid #22c55e33; }
+    #toast.error   { background: #450a0a; color: #f87171; border: 1px solid #ef444433; }
+
+    .empty { text-align: center; padding: 3rem 1rem; color: #475569; font-size: 0.9rem; }
+    .refresh-note { font-size: 0.72rem; color: #475569; }
+
+    .params-cell { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<h1><span class="dot"></span> Job Executor</h1>
+
+<div class="layout">
+  <!-- Job list -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Jobs</h2>
+      <span class="refresh-note" id="refresh-note">auto-refresh every 3s</span>
+    </div>
+    <div id="table-container">
+      <div class="empty">Loading…</div>
+    </div>
+    <div class="pagination" id="pagination" style="display:none">
+      <button id="btn-prev" onclick="changePage(-1)">&#8592; Prev</button>
+      <span class="page-info" id="page-info"></span>
+      <button id="btn-next" onclick="changePage(1)">Next &#8594;</button>
+    </div>
+  </div>
+
+  <!-- Create job -->
+  <div class="card">
+    <div class="card-header"><h2>Create Job</h2></div>
+    <div class="card-body">
+      <div class="form-group">
+        <label for="job-type">Job type</label>
+        <select id="job-type">
+          <option value="demo">demo</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="timeout">Timeout (ms)</label>
+        <input type="number" id="timeout" value="2000" min="0" max="30000" step="100" />
+      </div>
+      <div class="form-group">
+        <label>Failure probability</label>
+        <div class="slider-row">
+          <input type="range" id="failure-prob" min="0" max="0.3" step="0.01" value="0.1"
+                 oninput="document.getElementById('prob-val').textContent = parseFloat(this.value).toFixed(2)" />
+          <span class="slider-val" id="prob-val">0.10</span>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="createJob()">Add Job</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  let currentPage = 1;
+  const limit = 10;
+  let totalPages = 1;
+
+  async function fetchJobs() {
+    try {
+      const res = await fetch(`/jobs?page=${currentPage}&limit=${limit}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      totalPages = data.totalPages || 1;
+      renderTable(data);
+      renderPagination(data);
+    } catch (e) {
+      document.getElementById('refresh-note').textContent = 'fetch error — retrying…';
+    }
+  }
+
+  function renderTable(data) {
+    const container = document.getElementById('table-container');
+    if (!data.data || data.data.length === 0) {
+      container.innerHTML = '<div class="empty">No jobs yet. Create one →</div>';
+      return;
+    }
+    const rows = data.data.map(job => {
+      const params = JSON.stringify(job.params);
+      const created = new Date(job.createdAt).toLocaleTimeString();
+      const updated = new Date(job.updatedAt).toLocaleTimeString();
+      const shortId = job.id.slice(0, 8) + '…';
+      const retryBtn = job.status === 'failed'
+        ? `<button class="btn-retry" onclick="retryJob('${job.id}')">Retry</button>`
+        : '—';
+      return `<tr>
+        <td class="mono" title="${job.id}">${shortId}</td>
+        <td>${job.type}</td>
+        <td class="mono params-cell" title="${params}">${params}</td>
+        <td><span class="badge badge-${job.status}">${job.status}</span></td>
+        <td class="mono">${created}</td>
+        <td class="mono">${updated}</td>
+        <td>${retryBtn}</td>
+      </tr>`;
+    }).join('');
+
+    container.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Type</th><th>Params</th><th>Status</th>
+            <th>Created</th><th>Updated</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  }
+
+  function renderPagination(data) {
+    const el = document.getElementById('pagination');
+    if (data.totalPages <= 1) { el.style.display = 'none'; return; }
+    el.style.display = 'flex';
+    document.getElementById('page-info').textContent =
+      `Page ${data.page} of ${data.totalPages} (${data.total} total)`;
+    document.getElementById('btn-prev').disabled = data.page <= 1;
+    document.getElementById('btn-next').disabled = data.page >= data.totalPages;
+  }
+
+  function changePage(delta) {
+    const next = currentPage + delta;
+    if (next < 1 || next > totalPages) return;
+    currentPage = next;
+    fetchJobs();
+  }
+
+  async function createJob() {
+    const type = document.getElementById('job-type').value;
+    const timeout = parseInt(document.getElementById('timeout').value, 10);
+    const failureProbability = parseFloat(document.getElementById('failure-prob').value);
+
+    if (isNaN(timeout) || timeout < 0) { toast('Timeout must be ≥ 0', 'error'); return; }
+
+    try {
+      const res = await fetch('/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, params: { timeout, failureProbability } }),
+      });
+      const body = await res.json();
+      if (!res.ok) { toast(body.error || 'Failed to create job', 'error'); return; }
+      toast(`Job created (${body.id.slice(0, 8)}…)`, 'success');
+      currentPage = 1;
+      fetchJobs();
+    } catch (e) {
+      toast('Network error', 'error');
+    }
+  }
+
+  async function retryJob(id) {
+    try {
+      const res = await fetch(`/jobs/${id}/retry`, { method: 'POST' });
+      const body = await res.json();
+      if (!res.ok) { toast(body.error || 'Retry failed', 'error'); return; }
+      toast(`Job ${id.slice(0, 8)}… queued for retry`, 'success');
+      fetchJobs();
+    } catch (e) {
+      toast('Network error', 'error');
+    }
+  }
+
+  let toastTimer;
+  function toast(msg, type = 'success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `show ${type}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = ''; }, 3000);
+  }
+
+  fetchJobs();
+  setInterval(fetchJobs, 3000);
+</script>
+</body>
+</html>
