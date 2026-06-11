@@ -1,0 +1,24 @@
+module.exports = {
+  root: true,
+  parser: '@typescript-eslint/parser',
+  parserOptions: { project: './tsconfig.json', tsconfigRootDir: __dirname },
+  plugins: ['@typescript-eslint', 'import', 'prettier'],
+  extends: [
+    'airbnb-base',
+    'airbnb-typescript/base',
+    'plugin:@typescript-eslint/recommended',
+    'plugin:import/typescript',
+    'prettier',
+    'plugin:prettier/recommended',
+  ],
+  rules: {
+    'no-console': 'error',
+    'prettier/prettier': 'error',
+    'import/prefer-default-export': 'off',
+    '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+    'import/extensions': ['error', 'ignorePackages', { ts: 'never', js: 'never' }],
+    'no-restricted-syntax': 'off',
+    'no-await-in-loop': 'off',
+  },
+  ignorePatterns: ['dist/', 'node_modules/', 'coverage/'],
+};
